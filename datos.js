@@ -284,12 +284,8 @@
   // Grupos sin sugeridos: opciones habituales que se muestran primero (sin ★)
   const COMMON = {67:[5119,5121,5138,5139,5124,5133],68:[5143,5147,5149,5150,5153,5146],69:[5183,5171,5175,5180,5168,5165,5186,5162,5172,5184]};
 
-  // Productos que compras (no están en 5Componentes). Pan Castaño: 2 rebanadas (65 g) = 170 kcal, 25 g HC, 10 g proteína,
-  // casi igual a 1 porción de cereales (140 kcal, 30 g HC): 2 rebanadas reemplazan la porción del desayuno.
-  FOODS[66].unshift({ id: 900001, n: "Pan Castaño Multigrano Proteína", m1: 65, u1: "g", q: 2, u2: "rebanada" });
-
   // Lo que elegiste comer (03-12-2026), por comida y grupo: se muestra primero con la marca "Tu elección"
-  const MINE = {des:{66:[900001],71:[5298],77:[5364,5356]},cam:{66:[5053,5086],69:[5183,5186],75:[25854,5219,5217]},
+  const MINE = {des:{66:[5071],71:[5298],77:[5364,5356]},cam:{66:[5053,5086],69:[5183,5186],75:[25854,5219,5217]},
     alm:{66:[5065,5067],67:[5119,5121,5138,5139],68:[5147],71:[5285,5280],76:[5338]},cpm:{69:[5183,5186]},
     pre:{66:[5088],69:[5186,5183],300:[24422,24435,24432]},cen:{66:[5094],67:[5139,5132],68:[5147],71:[5304],76:[5338]}};
   // Opciones de una comida y grupo: tu elección (m) primero, luego sugeridos (s, ★), habituales (c) y el resto en orden alfabético
@@ -301,7 +297,7 @@
 
   // Grupo: [nombre, porciones, opciones]
   const MEALS = [
-    { id: "des", label: "2 rebanadas pan Castaño Multigrano Proteína + 3 tajadas jamón de pavo + palta o almendras", name: "Desayuno", time: "08:30", kcal: 597.5, pro: 43.5, lip: 29.5, cho: 40.5,
+    { id: "des", label: "2 rebanadas pan integral de molde + 3 tajadas jamón de pavo + palta o almendras", name: "Desayuno", time: "08:30", kcal: 597.5, pro: 43.5, lip: 29.5, cho: 40.5,
       groups: [["Carbohidratos (grupo cereales)", 1, opts("des", 66)], ["Proteína: carnes bajas en grasa", 3, opts("des", 71)],
         ["Grasas saludables", 1.5, opts("des", 77)]], supl: [] },
     { id: "cam", label: "3 cdas avena + 1 plátano o 20 uvas + 2 lácteos sin lactosa", name: "Colación A.M.", time: "10:30", kcal: 340, pro: 17.5, lip: 0.5, cho: 65,

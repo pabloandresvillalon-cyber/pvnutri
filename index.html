@@ -84,8 +84,19 @@ button{cursor:pointer}
 .grp h4{margin:0 0 6px;font-family:var(--cond);font-size:17px;display:flex;justify-content:space-between;gap:8px}
 .grp h4 em{font-style:normal;color:var(--accent);white-space:nowrap}
 .opts{display:grid;gap:6px}
-.opt{display:flex;justify-content:space-between;gap:10px;text-align:left;border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:8px 10px;width:100%}
+.opt{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:8px 10px;width:100%}
+.opt .txt{flex:1;display:flex;justify-content:space-between;align-items:center;gap:10px;min-width:0}
 .opt .on{font-weight:600}
+.ph{flex:none;width:52px;height:52px;border-radius:9px;object-fit:contain;background:#fff;border:1px solid var(--line)}
+.ph.err{visibility:hidden}
+.ph.none{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;line-height:1.1;color:var(--water)}
+.ph.none small{font-size:10px;font-weight:600}
+.lb{position:fixed;inset:0;background:rgba(10,16,22,.72);display:flex;align-items:center;justify-content:center;z-index:30;padding:20px}
+.lb[hidden]{display:none}
+.lb figure{margin:0;background:var(--paper);border-radius:16px;padding:12px;max-width:340px;width:100%;text-align:center}
+.lb img{width:100%;max-height:60vh;object-fit:contain;border-radius:10px;background:#fff}
+.lb figcaption{margin-top:8px;font-weight:600}
+.lb .tiny{display:block;margin-top:4px;font-weight:400}
 .opt .amt{font-size:13.5px;color:var(--muted);text-align:right}
 .opt.sel{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--paper)}
 .opt.sel .on::before{content:"✓ ";color:var(--accent)}
@@ -163,6 +174,7 @@ nav.tabs button span{display:block;font-size:20px;line-height:1.1}
       <p class="tiny muted" style="margin-top:8px">Días de entrenamiento: suma 700 a 1.500 ml durante el entreno, aparte de la meta.</p>
     </div>
 
+    <div class="note" id="bkNote" hidden style="margin-bottom:10px"></div>
     <div id="meals"></div>
     <p class="tiny muted" style="margin-top:14px">Toca una comida para ver las opciones. Cada opción equivale a 1 porción: puedes combinarlas (ej. 2 huevos + 1 jamón = 3 porciones de carnes). La cantidad de la derecha ya está multiplicada por tus porciones. ★ = sugerido por tu nutricionista. "Tu elección" = lo que decidiste comer; toca "Ver opciones más" para cambiar.</p>
   </section>
@@ -228,6 +240,7 @@ nav.tabs button span{display:block;font-size:20px;line-height:1.1}
       <p class="small">Reloj → Alarmas → + → hora → repetir todos los días → nombre de alarma: pega el texto copiado. Repite con las 14.</p>
     </div>
 
+
     <h2>Respaldo</h2>
     <div class="card">
       <p class="small muted">Todo se guarda solo en este teléfono. Exporta un respaldo de vez en cuando (incluye tus medidas y registros). Con "Importar" también puedes cargar mis-medidas.json.</p>
@@ -247,10 +260,12 @@ nav.tabs button span{display:block;font-size:20px;line-height:1.1}
   </div>
 </nav>
 <div class="toast" id="toast"></div>
+<div class="lb" id="lb" hidden><figure><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption></figure></div>
 
 <script src="datos.js"></script>
 <script>
 const { MEALS, PLAN, WATER, frac, num, amount, portions, alarms, buildICS } = PV;
+// NO cambiar esta clave: aquí viven tus bitácoras (comidas, agua, peso). Las actualizaciones de la app no la tocan.
 const LS = "pvnutri-v1";
 let db = { days: {}, log: [] };
 try { db = Object.assign(db, JSON.parse(localStorage.getItem(LS)) || {}); } catch (e) {}
@@ -267,6 +282,21 @@ const open = new Set();
 
 function nowMin() { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
 const toMin = (t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+
+// ---------- FOTOS ----------
+// Fotos de los alimentos desde 5Componentes (se cargan desde su servidor, no se copian aquí)
+const IMG = "https://www.5componentes.com/admin/imagenes/alimentos/", SIN_FOTO = [25355];
+function photo(o) {
+  if (o.id < 900000 && !SIN_FOTO.includes(o.id))
+    return `<img class="ph" src="${IMG}${o.id}.png" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.classList.add('err')" data-photo="1" data-n="${esc(o.n)}">`;
+  return `<span class="ph none" data-search="${esc(o.n)}" role="link" aria-label="Buscar foto de ${esc(o.n)}">🔍<small>Ver foto</small></span>`;
+}
+document.addEventListener("click", (e) => {
+  const ph = e.target.closest("[data-photo]"), se = e.target.closest("[data-search]");
+  if (ph) { e.preventDefault(); e.stopPropagation(); $("#lbImg").src = ph.src; $("#lbCap").innerHTML = esc(ph.dataset.n) + '<span class="tiny muted">Foto: 5Componentes</span>'; $("#lb").hidden = false; return; }
+  if (se) { e.preventDefault(); e.stopPropagation(); window.open("https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(se.dataset.search + " Chile"), "_blank", "noopener"); return; }
+  if (e.target.closest("#lb")) $("#lb").hidden = true;
+}, true);
 
 // ---------- HOY ----------
 function renderHoy() {
@@ -296,8 +326,8 @@ function renderHoy() {
       const hidden = opts.length - list.length;
       return `<div class="grp"><h4><span>${esc(n)}</span><em>${portions(p)}</em></h4>${free ? '<p class="tiny muted" style="margin:-2px 0 6px">A elección: tu nutricionista no marcó sugeridos. Abajo, las más habituales.</p>' : ""}<div class="opts">` +
         list.map((o) => `<button class="opt${picks.includes(o.n) ? " sel" : ""}" data-pick="${key}" data-n="${esc(o.n)}">
-          <span class="on">${o.m ? '<span class="mine">Tu elección</span> ' : ""}${esc(o.n)} ${o.s ? '<span class="star" title="Sugerido">★</span>' : ""}</span>
-          <span class="amt">${amount(o, p)}</span></button>`).join("") +
+          ${photo(o)}<span class="txt"><span class="on">${o.m ? '<span class="mine">Tu elección</span> ' : ""}${esc(o.n)} ${o.s ? '<span class="star" title="Sugerido">★</span>' : ""}</span>
+          <span class="amt">${amount(o, p)}</span></span></button>`).join("") +
         `</div>${hidden ? `<button class="more" data-all="${key}">Ver ${hidden} opciones más</button>` : ""}</div>`;
     }).join("");
     const supl = m.supl.map((s, si) => `<label class="supl"><input type="checkbox" data-supl="${m.id}-${si}" ${d.supl[m.id + "-" + si] ? "checked" : ""}> <span>💊 ${esc(s)}</span></label>`).join("");
@@ -449,7 +479,20 @@ $("#alarmList").addEventListener("click", async (e) => { const b = e.target.clos
   try { await navigator.clipboard.writeText(b.dataset.copy); toast("Copiado"); } catch (err) { prompt("Copia el texto:", b.dataset.copy); } });
 function download(name, text, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 $("#dlIcs").onclick = () => { const t = new Date(); t.setDate(t.getDate() + (nowMin() > toMin("21:00") ? 1 : 0)); download("pauta-nutricional.ics", buildICS(iso(t)), "text/calendar"); };
-$("#exportBtn").onclick = () => download("pvnutri-respaldo-" + iso(new Date()) + ".json", JSON.stringify(db, null, 1), "application/json");
+$("#exportBtn").onclick = async () => { const ok = await download("pvnutri-respaldo-" + iso(new Date()) + ".json", JSON.stringify(db, null, 1), "application/json");
+  if (ok !== false) { db.lastBackup = iso(new Date()); save(); renderBackupNote(); } };
+// Recordatorio de respaldo: si hay registros y pasaron 7 días o más desde el último
+function renderBackupNote() {
+  const used = (d) => d && (d.water > 0 || Object.values(d.meals || {}).some(Boolean) || Object.values(d.supl || {}).some(Boolean));
+  const has = Object.values(db.days || {}).some(used) || (db.log || []).length, last = db.lastBackup;
+  const days = last ? Math.floor((new Date(iso(new Date()) + "T12:00:00") - new Date(last + "T12:00:00")) / 864e5) : null;
+  const el = $("#bkNote"); el.hidden = !has || (days !== null && days < 7);
+  el.innerHTML = (days === null ? "Aún no respaldas tu bitácora." : "Hace " + days + " días que no respaldas tu bitácora.") +
+    ' <button class="more" id="bkGo" style="display:inline;padding:0">Exportar respaldo</button>';
+}
+document.addEventListener("click", (e) => { if (e.target.id === "bkGo") $("#exportBtn").click(); });
+// Pide al navegador que no borre los datos de la app aunque falte espacio
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 async function importJSON(e) { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
   try { const j = JSON.parse(await f.text());
     if (j.pvnutriMedidas && j.evals) { db.med = { evals: j.evals, detalle: j.detalle, metas: j.metas }; save(); renderAll(); toast("Medidas cargadas: " + j.evals.length + " evaluaciones"); return; }
@@ -466,7 +509,7 @@ document.querySelectorAll("nav.tabs button").forEach((b) => b.onclick = () => {
 });
 const left = Math.ceil((new Date(PLAN.ends + "T23:59:00") - new Date()) / 864e5);
 $("#planPill").textContent = left > 0 ? "Pauta: quedan " + left + " días" : "Pauta finalizada: pide control";
-function renderAll() { renderHoy(); renderAlarmas(); renderMedidas(); }
+function renderAll() { renderHoy(); renderAlarmas(); renderMedidas(); renderBackupNote(); }
 renderAll();
 // abre la próxima comida al iniciar
 const nx = document.querySelector(".meal.next"); if (nx) { open.add(nx.dataset.meal); nx.open = true; }
